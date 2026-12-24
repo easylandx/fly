@@ -1,8 +1,8 @@
 {
-  "name": "Flight82",
-  "short_name": "Flight82",
-  "description": "A retro wireframe flight simulator. Fly a Cessna 182 from Chicago Meigs Field with your keyboard.",
-  "id": "./?app=flight82",
+  "name": "FlySim2",
+  "short_name": "FlySim2",
+  "description": "A Hercules-style monochrome flight simulator. Fly a Cessna 182 around Chicago, New York, Seattle and Los Angeles.",
+  "id": "./?app=flysim2",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
