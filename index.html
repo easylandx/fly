@@ -393,7 +393,7 @@ function ground(){
  for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const x=ox+i*g+((i*j)&3)*400,z=oz+j*g;if(isWater(x,z))line3([x,0,z],[x+260,0,z]);}
  for(const a of AP){if(!near(a.x,a.z,90000))continue;
   const q=(s0,s1,t0,t1)=>[rww(a,s0,t0),rww(a,s1,t0),rww(a,s1,t1),rww(a,s0,t1)];
-  const r=q(0,a.len,-a.hw,a.hw);poly(r,0);outline(r);
+  const r=q(0,a.len,-a.hw,a.hw);poly(r,night()?0:3);outline(r);
   if(a.id!=='KCGX'){const tx=q(a.len*.15,a.len*.85,-a.hw-420,-a.hw-370);poly(tx,0);outline(tx);for(const s of [.15,.5,.85])line3(rww(a,a.len*s,-a.hw),rww(a,a.len*s,-a.hw-370));}
   if(near(a.x,a.z,30000)){
    for(let s=600;s<a.len-500;s+=200)line3(rww(a,s,0),rww(a,s+100,0));
@@ -474,12 +474,7 @@ function world(){
   for(const b of ace.bombs)cross(b.x,b.y,b.z,8);}
  const veil=inCloud(cam.p[1]);if(veil)for(let y=0;y<VH;y++)for(let x=0;x<W;x++)fb[y*W+x]=dith(x,y,night()?1:13)^(dith(x+1,y+2,1)&fb[y*W+x]);
  if(v!==0)plane3(Q,false);
- else{ /* cowling, posts, sight */
-  for(let x=150;x<570;x++){const t=(x-360)/210,top=Math.round(154+15*t*t);for(let y=top;y<VH;y++)px(x,y,y<top+2?1:0);}
-  line(360,156,360,173,1);line(0,14,56,0,1);line(719,14,663,0,1);
-  for(const k of [-1,1]){line(360+k*8,87,360+k*26,87,0);line(360+k*8,88,360+k*26,88,1);}rect(359,87,3,2,1);
-  if(ace){ellipse(360,87,30,1);}
- }
+ else if(ace){ellipse(360,87,30,1);line(360,80,360,94,1);line(348,87,372,87,1);}
 }
 
 /* ---------- instruments ---------- */
@@ -489,53 +484,58 @@ function ticks(cx,cy,n,span=2*Math.PI,r=43){for(let i=0;i<n;i++){const a=span*i/
 const mm=t=>String(t/60|0).padStart(2,'0')+':'+String(t%60|0).padStart(2,'0');
 function panel(){
  clipY1=H-1;rect(0,VH,W,H-VH,0);line(0,VH,W-1,VH,1);line(0,VH+2,W-1,VH+2,1);
- const X=[50,146,242],Y=[209,273],kias=S.v/KT,alt=S.y+elevHere();
- dial(X[0],Y[0],'KNOTS');ticks(X[0],Y[0],10);needle(X[0],Y[0],clamp(kias,0,195)/200*2*Math.PI,38,2);rect(X[0]-13,Y[0]-15,26,9,0);ctext(Math.round(kias),X[0],Y[0]-13);
- {const cx=X[1],cy=Y[0],r=44,s=Math.sin(S.phi),c=Math.cos(S.phi),o=clamp(S.th/D2R,-30,30)*1.3,ry=Math.floor(r/PA);
-  for(let j=-ry;j<=ry;j++)for(let i=-r;i<=r;i++){const jj=j*PA;if(i*i+jj*jj<r*r){const d=jj*c-i*s-o;px(cx+i,cy+j,Math.abs(d)<1.4?1:d<0?dith(cx+i,cy+j,12):dith(cx+i,cy+j,3));}}
-  dial(cx,cy,'');line(cx-26,cy,cx-9,cy,0);line(cx+9,cy,cx+26,cy,0);line(cx-26,cy+1,cx-9,cy+1,1);line(cx+9,cy+1,cx+26,cy+1,1);rect(cx-2,cy,5,2,1);
-  line(cx-Math.sin(S.phi)*32,cy-Math.cos(S.phi)*32/PA,cx-Math.sin(S.phi)*43,cy-Math.cos(S.phi)*43/PA,1);}
- dial(X[2],Y[0],'ALT');ticks(X[2],Y[0],10);needle(X[2],Y[0],(alt%1000)/1000*2*Math.PI,38,2);needle(X[2],Y[0],(alt%10000)/10000*2*Math.PI,22,3);rect(X[2]-21,Y[0]-15,42,9,0);ctext(Math.round(alt),X[2],Y[0]-13);
- {const cx=X[0],cy=Y[1];dial(cx,cy,'');ctext('TURN',cx,cy-19);const a=clamp(S.turn/(3*D2R),-2,2)*18*D2R,dx=Math.cos(a)*30,dy=Math.sin(a)*30/PA;line(cx-dx,cy-dy,cx+dx,cy+dy,1);line(cx-dx,cy-dy+1,cx+dx,cy+dy+1,1);rect(cx-3,cy-3,7,6,1);
-  for(const k of [-1,1])line(cx+k*36,cy+5,cx+k*42,cy+6,1);frame(cx-22,cy+10,45,9,1);const ball=S.ground?clamp(-S.turn*55,-15,15):clamp((S.ail*.3-S.phi*.05)*15,-15,15);rect(cx-4+Math.round(ball),cy+11,9,7,1);}
- {const cx=X[1],cy=Y[1],hd=S.psi/D2R;dial(cx,cy,'');for(let d=0;d<360;d+=30){const a=(d-hd)*D2R,l={0:'N',90:'E',180:'S',270:'W'}[d];if(l)ctext(l,cx+Math.sin(a)*34,cy-Math.cos(a)*34/PA-2);else line(cx+Math.sin(a)*37,cy-Math.cos(a)*37/PA,cx+Math.sin(a)*43,cy-Math.cos(a)*43/PA,1);}
-  line(cx,cy-12,cx,cy+8,1);line(cx-12,cy-3,cx+12,cy-3,1);line(cx-6,cy+7,cx+6,cy+7,1);ctext(String(Math.round(hd)%360||360).padStart(3,'0'),cx,cy+11);}
- {const cx=X[2],cy=Y[1];dial(cx,cy,'VSI');for(let k=-2;k<=2;k++){const a=-Math.PI/2+k*70*D2R;line(cx+Math.sin(a)*37,cy-Math.cos(a)*37/PA,cx+Math.sin(a)*43,cy-Math.cos(a)*43/PA,1);}needle(cx,cy,-Math.PI/2+clamp(S.vs/1000,-2.2,2.2)*70*D2R,36,2);ctext('UP',cx,cy-19);}
- /* engine and configuration */
- const bar=(x,y,label,f,v)=>{text(label,x,y);frame(x+44,y-2,62,9,1);rect(x+45,y,Math.round(60*f),5,1);text(v,x+112,y);};
- const rpm=S.crash?0:Math.round((700+1700*S.thr)/10)*10;
- bar(8,309,'THR',S.thr,Math.round(S.thr*100)+'%');bar(8,321,'RPM',rpm/2400,rpm);bar(8,333,'FLAP',S.flapPos/40,Math.round(S.flapPos));
- const lamp=(x,y,w,label,on)=>{if(on)rect(x,y,w,11,1);else frame(x,y,w,11,1);ctext(label,x+w/2,y+3,on?0:1);};
- const moving=Math.abs(S.gear-S.gearPos)>.01;
- lamp(170,307,112,moving?'GEAR ...':S.gear?'GEAR DOWN':'GEAR UP',S.gear===1&&!moving);
- lamp(170,321,54,'BRAKE',axes().brake);lamp(228,321,54,'STALL',S.warn&&(clock*6|0)%2===0);
- lamp(170,335,54,'MOUSE',mouseOn);lamp(228,335,54,'SLEW',slew);
- /* radio stack */
- line(292,VH+2,292,H-1,1);const R=radio(),ils=R.n.type==='ILS';
- {const cx=348,cy=211;dial(cx,cy,'');for(const k of [-1,-.5,.5,1]){rect(cx+k*30-1,cy,2,1,1);rect(cx,cy+k*30/PA,2,1,1);}
-  ctext(R.n.type,cx,cy-24);if(R.rng&&R.flag!=='OFF'){const x=cx+R.cdi*30;line(x,cy-16,x,cy+18,1);line(x+1,cy-16,x+1,cy+18,1);}if(R.gs!==null){const y=cy-R.gs*19;line(cx-30,y,cx+30,y,1);}
-  ctext(R.rng?R.flag:'FLAG',cx,cy+19);}
- {const cx=456,cy=211;dial(cx,cy,'');ticks(cx,cy,12);ctext('ADF',cx,cy+13);if(R.rng){const a=R.rel*D2R;needle(cx,cy,a,36,2);rect(cx+Math.sin(a)*36-3,cy-Math.cos(a)*36/PA-2,6,4,1);}}
- text('NAV '+R.n.freq,300,248);text(R.n.ap.id+' '+R.n.type,416,248);
- text(R.rng?'DME '+R.nm.toFixed(1)+' NM':'DME ---',300,260);text(ils?'CRS '+String(R.n.ap.hdg%360||360).padStart(3,'0'):'OBS '+String(obs||360).padStart(3,'0'),416,260);
- text('BRG '+(R.rng?String(Math.round(R.brg)%360||360).padStart(3,'0'):'---'),300,272);text('[ ] TUNE',416,272);
- line(292,286,509,286,1);
- const w=windAt(S.y),ws=Math.round(Math.hypot(w.x,w.z)/KT),wd=Math.round((Math.atan2(-w.x,-w.z)/D2R+360)%360)||360;
- text(ws?'WIND '+String(wd).padStart(3,'0')+'/'+ws+' KT':'WIND CALM',300,294);
- text(val('season')+' '+val('time'),300,306);
- text('CAM '+['COCKPIT','CHASE','TOWER'][S.replay!==null?1:view],300,318);
- text('AGL '+Math.round(S.y)+' FT',300,330);
- /* status */
- line(509,VH+2,509,H-1,1);
+ const X=[56,170,284,398],Y=[217,299],r=50,kias=S.v/KT,alt=S.y+elevHere(),hd=S.psi/D2R,R=radio();
+ const P=(cx,cy,a,d)=>[cx+Math.sin(a)*d,cy-Math.cos(a)*d/PA];
+ const face=(cx,cy)=>{dial(cx,cy,'',r);};
+ const marks=(cx,cy,n)=>ticks(cx,cy,n,2*Math.PI,r-1);
+ const nums=(cx,cy,list)=>list.forEach(([v,a])=>{const p=P(cx,cy,a,35);ctext(v,p[0],p[1]-2);});
+ const pad=v=>String(Math.round(v)%360||360).padStart(3,'0');
+ /* airspeed */
+ {const cx=X[0],cy=Y[0];face(cx,cy);marks(cx,cy,20);nums(cx,cy,[40,80,120,160,200].map(v=>[v,v/220*2*Math.PI]));ctext('KNOTS',cx,cy+8);needle(cx,cy,clamp(kias,0,215)/220*2*Math.PI,40,2);}
+ /* attitude */
+ {const cx=X[1],cy=Y[0],q=40,sn=Math.sin(S.phi),cs=Math.cos(S.phi),o=clamp(S.th/D2R,-30,30)*1.3,ry=Math.floor(q/PA);
+  for(let j=-ry;j<=ry;j++)for(let i=-q;i<=q;i++){const jj=j*PA;if(i*i+jj*jj<q*q){const d=jj*cs-i*sn-o;px(cx+i,cy+j,Math.abs(d)<1.4?1:d<0?dith(cx+i,cy+j,12):dith(cx+i,cy+j,3));}}
+  face(cx,cy);ellipse(cx,cy,q,1);line(cx-28,cy,cx-9,cy,0);line(cx+9,cy,cx+28,cy,0);line(cx-28,cy+1,cx-9,cy+1,1);line(cx+9,cy+1,cx+28,cy+1,1);rect(cx-2,cy,5,2,1);
+  const t=P(cx,cy,-S.phi,39),u=P(cx,cy,-S.phi,49);line(t[0],t[1],u[0],u[1],1);}
+ /* altimeter */
+ {const cx=X[2],cy=Y[0];face(cx,cy);marks(cx,cy,50);nums(cx,cy,[0,1,2,3,4,5,6,7,8,9].map(v=>[v,v/5*Math.PI]));ctext('ALT',cx,cy+8);needle(cx,cy,(alt%1000)/1000*2*Math.PI,40,2);needle(cx,cy,(alt%10000)/10000*2*Math.PI,24,3);}
+ /* VOR1 / ILS */
+ {const cx=X[3],cy=Y[0];face(cx,cy);marks(cx,cy,12);for(const k of [-1,-.5,.5,1]){rect(cx+k*28-1,cy,2,1,1);rect(cx,cy+k*28/PA,2,1,1);}
+  ctext(R.n.type,cx,cy-24);if(R.rng&&R.flag!=='OFF'){const x=cx+R.cdi*28;rect(x,cy-16,2,34,1);}if(R.gs!==null)line(cx-28,cy-R.gs*18,cx+28,cy-R.gs*18,1);ctext(R.rng?R.flag:'OFF',cx,cy+19);}
+ /* turn coordinator */
+ {const cx=X[0],cy=Y[1];face(cx,cy);const a=clamp(S.turn/(3*D2R),-2,2)*18*D2R,dx=Math.cos(a)*32,dy=Math.sin(a)*32/PA;line(cx-dx,cy-dy,cx+dx,cy+dy,1);line(cx-dx,cy-dy+1,cx+dx,cy+dy+1,1);rect(cx-3,cy-4,7,8,1);
+  ctext('TURN',cx,cy-22);for(const k of [-1,1])line(cx+k*39,cy+6,cx+k*48,cy+8,1);frame(cx-22,cy+12,45,11,1);const ball=S.ground?clamp(-S.turn*55,-15,15):clamp((S.ail*.3-S.phi*.05)*15,-15,15);rect(cx-4+Math.round(ball),cy+14,9,7,1);}
+ /* heading */
+ {const cx=X[1],cy=Y[1];face(cx,cy);for(let d=0;d<360;d+=30){const a=(d-hd)*D2R,l={0:'N',90:'E',180:'S',270:'W'}[d]||String(d/10),p=P(cx,cy,a,38);ctext(l,p[0],p[1]-2);}
+  line(cx,cy-14,cx,cy+10,1);line(cx-14,cy-3,cx+14,cy-3,1);line(cx-6,cy+9,cx+6,cy+9,1);line(cx,cy-r/PA,cx,cy-r/PA+6,1);}
+ /* vertical speed */
+ {const cx=X[2],cy=Y[1];face(cx,cy);for(let k=-4;k<=4;k++){const a=-Math.PI/2+k*35*D2R,p=P(cx,cy,a,43),q=P(cx,cy,a,49);line(p[0],p[1],q[0],q[1],1);}
+  ctext('UP',cx+10,cy-14);ctext('DOWN',cx+10,cy+10);needle(cx,cy,-Math.PI/2+clamp(S.vs/1000,-2.2,2.2)*70*D2R,40,2);}
+ /* ADF */
+ {const cx=X[3],cy=Y[1];face(cx,cy);marks(cx,cy,12);ctext('ADF',cx,cy+13);if(R.rng){const a=R.rel*D2R,p=P(cx,cy,a,40);needle(cx,cy,a,40,2);rect(p[0]-3,p[1]-2,6,4,1);}}
+ /* throttle lever */
+ frame(458,184,16,148,1);const ty=Math.round(318-S.thr*124);line(466,190,466,326,1);rect(461,ty,10,8,1);text('THR',455,337);
+ /* radio and engine stack */
+ line(480,VH+2,480,H-1,1);
+ const tag=(s,x,y)=>{rect(x-2,y-2,tw(s)+4,9,1);text(s,x,y,0);};
+ const row=(y,l,v,x=486)=>{tag(l,x,y);text(v,x+tw(l)+8,y);};
+ const rpm=S.crash?0:Math.round((700+1700*S.thr)/10)*10,moving=Math.abs(S.gear-S.gearPos)>.01;
+ row(182,'COMPASS',pad(hd));row(194,'OBS',pad(obs||360));row(206,'NAV',R.n.freq);row(218,R.n.ap.id,R.n.type);
+ row(230,'DME',R.rng?R.nm.toFixed(1):'---');row(242,'BRG',R.rng?pad(R.brg):'---');row(254,'TIME',mm(S.time));row(266,'RPM',rpm);
+ const w=windAt(S.y),ws=Math.round(Math.hypot(w.x,w.z)/KT);row(278,'WIND',ws?pad((Math.atan2(-w.x,-w.z)/D2R+360)%360)+'/'+ws:'CALM');
+ line(600,VH+2,600,284,1);
+ tag('FUEL',640,182);for(const [l,x] of [['L',608],['R',664]]){text(l,x,194);frame(x+12,192,36,9,1);rect(x+13,194,30,5,1);}
+ for(const [l,y] of [['OIL T',206],['OIL P',218]]){text(l,608,y);frame(656,y-2,56,9,1);rect(682,y,4,5,1);}
+ row(230,'GEAR',moving?'...':S.gear?'DOWN':'UP',608);row(242,'FLAPS',Math.round(S.flapPos),608);row(254,'MAGS','BOTH',608);
+ const lamp=(x,label,on)=>{if(on)rect(x,265,34,11,1);else frame(x,265,34,11,1);ctext(label,x+17,268,on?0:1);};
+ lamp(606,'BRK',axes().brake);lamp(643,'STL',S.warn&&(clock*6|0)%2===0);lamp(680,slew?'SLW':'MSE',slew||mouseOn);
+ line(480,286,W-1,286,1);
  const n=nearest(S.x,S.z);
- text(n.a.id+' '+(n.d/6076).toFixed(1)+' NM',518,184);text(n.a.name,518,196);
- text('TIME '+mm(S.time),518,214);text('MAX '+Math.round(S.max||n.a.elev)+' FT',518,226);text('LDG '+(S.report?S.report.fpm+' FPM':'---'),518,238);
- if(ace){text('ACE SCORE '+ace.score,518,256);text('DAMAGE '+ace.hits+'/10',518,268);text('TARGETS '+ace.targets.filter(t=>t.alive).length,518,280);}
- else{text('L: AIRPORTS',518,256);text('E: WEATHER',518,268);text('H: ALL KEYS',518,280);}
- frame(515,296,200,46,1);
- let m=clock<flash.u?flash.t:S.crash?'R: RESET  V: REPLAY':slew?'SLEW MODE (Y TO FLY)':S.ground&&S.gs<2&&!S.flew?'HOLD F2 FOR POWER':S.ground&&!S.flew&&S.v>55*KT?'ROTATE: DOWN ARROW':S.warn?'LOWER THE NOSE!':'FLYSIM2';
- const words=m.split(' '),rows=[''];for(const q of words){if((rows[rows.length-1]+' '+q).trim().length>23)rows.push(q);else rows[rows.length-1]=(rows[rows.length-1]+' '+q).trim();}
- rows.slice(0,3).forEach((r,i)=>ctext(r,615,319-rows.length*5+i*11));
+ text(n.a.id+' '+(n.d/6076).toFixed(1)+' NM',486,291);text('AGL '+Math.round(S.y),608,291);
+ text(ace?'SCORE '+ace.score+' DMG '+ace.hits+'/10 TGT '+ace.targets.filter(t=>t.alive).length:n.a.name,486,303);
+ text('LDG '+(S.report?S.report.fpm+' FPM':'---'),486,315);text('H: KEYS',656,315);
+ const m=clock<flash.u?flash.t:S.crash?'R: RESET  V: REPLAY':slew?'SLEW MODE (Y TO FLY)':S.ground&&S.gs<2&&!S.flew?'HOLD F2 FOR POWER':S.ground&&!S.flew&&S.v>55*KT?'ROTATE: DOWN ARROW':S.warn?'LOWER THE NOSE!':'FLYSIM2';
+ rect(484,327,232,17,1);ctext(String(m).slice(0,28),600,333,0);
 }
 function window_(x,y,w,h){rect(x,y,w,h,0);frame(x,y,w,h,1);frame(x+4,y+2,w-8,h-4,1);}
 function overlays(){
