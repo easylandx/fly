@@ -1,5 +1,5 @@
 // FlySim2 service worker: network first, cached copy when offline.
-const PREFIX='flysim2-', CACHE=PREFIX+'347b58dc';
+const PREFIX='flysim2-', CACHE=PREFIX+'a41ed1a8';
 const FILES=["./", "index.html", "manifest.webmanifest", "cover.jpg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon-32.png"];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));
