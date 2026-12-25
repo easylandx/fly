@@ -1394,6 +1394,8 @@ body.touch header{padding:calc(2px + env(safe-area-inset-top,0px)) max(12px,env(
 body.touch header button{padding:2px 8px}
 body.touch header [data-pal],body.touch #btnScan,body.touch #btnFit,body.touch #btnKeys,body.touch footer{display:none}
 body.touch,body.touch header{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.touch{position:fixed;inset:0;height:auto;touch-action:none}
+body.touch main{overflow:hidden;min-width:0;margin:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .to{display:none}body.touch .to{display:inline-block}
 </style>
 <script>
@@ -1471,15 +1473,20 @@ body.touch,body.touch header{-webkit-user-select:none;user-select:none;-webkit-t
 
   const touchStep = step;
   step = function (dt) {
-    if (on) { S.ail = tx; S.elev = X.inv ? -ty : ty; }
+    if (on) { S.ail = tx; S.elev = X.inv ? ty : -ty; }
     for (const f of fingers.values()) {
       const c = { x: 'ail', y: 'elev', r: 'rud', swipeR: 'rud' }[f.k];
       if (c) S[c] = f.v;
     }
     touchStep(dt);
   };
-  addEventListener('resize', resize);
-  resize();
+  /* iOS reports the new size late after a rotation, so refit whenever the space changes */
+  const refit = () => { scrollTo(0, 0); resize(); };
+  addEventListener('resize', refit);
+  addEventListener('orientationchange', () => [100, 400, 900].forEach(t => setTimeout(refit, t)));
+  window.visualViewport?.addEventListener('resize', refit);
+  if (window.ResizeObserver) new ResizeObserver(refit).observe(document.querySelector('main'));
+  refit();
 })();
 </script>
 </body>
