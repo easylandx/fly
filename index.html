@@ -1390,52 +1390,19 @@ resize();
 requestAnimationFrame(frame);
 </script>
 <style>
-#row{flex:1;display:flex;min-height:0;min-width:0}
-#row main{min-width:0}
-.tc{display:none}
-body.touch .tc{display:flex}
-body.touch footer{display:none}
-body.touch header{padding:calc(4px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 4px max(12px,env(safe-area-inset-left,0px));gap:4px;font-size:11px}
-body.touch,body.touch .tc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.side{flex-direction:column;gap:6px;width:64px;padding:8px 4px;flex:none}
-#left{margin-left:env(safe-area-inset-left,0px)}
-#right{margin-right:env(safe-area-inset-right,0px)}
-.side button{flex:1;padding:2px;touch-action:none}
-.sl{position:relative;background:#0b1830;border:1px solid #C9A84C;touch-action:none}
-.sl i{position:absolute;background:#D4AF37;pointer-events:none}
-.sl span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;mix-blend-mode:difference}
-#thr{flex:1}
-#thr i{left:0;right:0;bottom:0;height:0}
-#rudbar{justify-content:center;padding:4px 80px calc(6px + env(safe-area-inset-bottom,0px))}
-#rud{width:min(100%,420px);height:40px}
-#rud i{top:0;bottom:0;width:44px;left:calc(50% - 22px)}
+body.touch header{padding:calc(2px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 2px max(12px,env(safe-area-inset-left,0px));gap:6px;font-size:11px;flex-wrap:nowrap}
+body.touch header button{padding:2px 8px}
+body.touch header [data-pal],body.touch #btnScan,body.touch #btnFit,body.touch #btnKeys,body.touch footer{display:none}
+body.touch,body.touch header{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.to{display:none}body.touch .to{display:inline-block}
 </style>
 <script>
 "use strict";
 (() => {
-  const el = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstChild; };
-  const main = document.querySelector('main'), row = el('<div id="row"></div>');
-  const left = el('<div id="left" class="side tc"><div id="thr" class="sl"><i></i><span>THR</span></div></div>');
-  const right = el('<div id="right" class="side tc"><button id="bTilt">Tilt: off</button><button id="bCen">Center</button><button id="bFlap">Flaps</button><button id="bBrk">Brake</button><button id="bRst">Reset</button></div>');
-  const bar = el('<div id="rudbar" class="tc"><div id="rud" class="sl"><i></i><span>RUDDER</span></div></div>');
-  main.before(row); row.append(left, main, right); row.after(bar);
   const $ = id => document.getElementById(id);
+  $('btnMute').insertAdjacentHTML('beforebegin', '<button class="to" id="bTilt">Tilt: off</button><button class="to" id="bCen">Center</button><button class="to" id="bCol">Color</button>');
+  $('bCol').onclick = () => { const p = ['amber', 'green', 'white']; setPalette(p[(p.indexOf(store.get('pal')) + 1) % 3]); };
   const press = code => dispatchEvent(new KeyboardEvent('keydown', { code, key: '' }));
-
-  /* each slider tracks its own finger, so both thumbs work at once */
-  function slider(node, move, end) {
-    let id = null;
-    node.addEventListener('pointerdown', e => { id = e.pointerId; node.setPointerCapture(id); move(e, node.getBoundingClientRect()); });
-    node.addEventListener('pointermove', e => { if (e.pointerId === id) move(e, node.getBoundingClientRect()); });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'])
-      node.addEventListener(t, e => { if (e.pointerId === id) { id = null; end?.(); } });
-  }
-  let rud = null;
-  const knob = $('rud').firstChild;
-  slider($('thr'), (e, r) => S.throttle = clamp((r.bottom - e.clientY) / r.height, 0, 1));
-  slider($('rud'), (e, r) => { rud = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1); knob.style.left = `calc(${50 + rud * 45}% - 22px)`; },
-    () => { rud = null; knob.style.left = 'calc(50% - 22px)'; });
-
   /* tilt: gravity direction in screen coordinates, so it works in either landscape */
   let on = false, zero = null, now = null, tx = 0, ty = 0;
   const axis = (deg, full) => Math.abs(deg) < 2 ? 0 : clamp((deg - Math.sign(deg) * 2) / (full - 2), -1, 1);
@@ -1467,20 +1434,50 @@ body.touch,body.touch .tc{-webkit-user-select:none;user-select:none;-webkit-touc
   };
   $('bCen').onclick = () => { zero = now; tx = ty = 0; say('CENTERED'); };
   addEventListener('orientationchange', () => zero = null);
-  $('bFlap').onclick = () => press('KeyF');
-  $('bRst').onclick = () => press('KeyR');
-  slider($('bBrk'), () => keys.add('KeyB'), () => keys.delete('KeyB'));
+
+  /* touch: every finger drives its own control, with bigger grab areas than the drawing */
+  const touch = matchMedia('(pointer: coarse)').matches, fingers = new Map();
+  if (touch) {
+    document.body.classList.add('touch');
+    for (const k in ZONES) delete ZONES[k];
+    const zones = { r: [185, 196, 295, 231], y: [212, 232, 264, 308], x: [200, 309, 276, 348], t: [472, 219, 498, 323], h: [468, 324, 498, 430], b: [622, 194, 666, 222] };
+    const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+    function update(f, x, y) {
+      if (f.k === 'x' || f.k === 'r') f.v = clamp((x - AL.x) / AL.travel, -1, 1);
+      if (f.k === 'y') f.v = clamp((y - EL.y) / EL.travel, -1, 1);
+      if (f.k === 't') trim = clamp((271 - y) / 41, -1, 1);
+      if (f.k === 'h') S.throttle = clamp((423 - y) / 83, 0, 1);
+      if (f.k === 'swipeT') S.throttle = clamp(f.from + (f.y - y) / 150, 0, 1);
+      if (f.k === 'swipeR') f.v = clamp((x - f.x) / 90, -1, 1);
+    }
+    cv.addEventListener('pointerdown', e => {
+      if (menuOpen) return;
+      const [x, y] = at(e);
+      if (y < 22 && x > 655) return press('KeyR');
+      let k = view === 1 && Object.keys(zones).find(n => { const [a, b, c, d] = zones[n]; return x >= a && x <= c && y >= b && y <= d; });
+      /* the window: slide up or down on the left for throttle, sideways elsewhere for rudder */
+      if (!k && y > 22 && y < 194) k = x < 240 ? 'swipeT' : 'swipeR';
+      if (!k) return;
+      const f = { k, x, y, v: 0, from: S.throttle };
+      if (k === 'b') keys.add('KeyB');
+      fingers.set(e.pointerId, f); cv.setPointerCapture(e.pointerId); update(f, x, y);
+    }, true);
+    cv.addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (f) update(f, ...at(e)); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(t, e => {
+      if (fingers.get(e.pointerId)?.k === 'b') keys.delete('KeyB');
+      fingers.delete(e.pointerId);
+    });
+  }
 
   const touchStep = step;
   step = function (dt) {
     if (on) { S.ail = tx; S.elev = X.inv ? -ty : ty; }
-    if (rud !== null) S.rud = rud;
+    for (const f of fingers.values()) {
+      const c = { x: 'ail', y: 'elev', r: 'rud', swipeR: 'rud' }[f.k];
+      if (c) S[c] = f.v;
+    }
     touchStep(dt);
   };
-  const fillBar = $('thr').firstChild;
-  (function sync() { fillBar.style.height = S.throttle * 100 + '%'; requestAnimationFrame(sync); })();
-
-  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   addEventListener('resize', resize);
   resize();
 })();
