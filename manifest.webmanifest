@@ -1,17 +1,14 @@
 {
-  "name": "FlySim2",
-  "short_name": "FlySim2",
-  "description": "A Hercules-style monochrome flight simulator. Fly a Cessna 182 around Chicago, New York, Seattle and Los Angeles.",
-  "id": "./?app=flysim2",
+  "id": "/fly/",
+  "name": "FlySim3 Flight Simulator",
+  "short_name": "FlySim3",
+  "description": "A monochrome flight simulator. Fly a Cessna 182 around Chicago, New York, Seattle and Los Angeles.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "landscape",
   "background_color": "#000000",
   "theme_color": "#000000",
-  "categories": [
-    "games"
-  ],
   "icons": [
     {
       "src": "icon-192.png",
