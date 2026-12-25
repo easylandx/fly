@@ -1389,5 +1389,101 @@ addEventListener('resize', resize);
 resize();
 requestAnimationFrame(frame);
 </script>
+<style>
+#row{flex:1;display:flex;min-height:0;min-width:0}
+#row main{min-width:0}
+.tc{display:none}
+body.touch .tc{display:flex}
+body.touch footer{display:none}
+body.touch header{padding:calc(4px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 4px max(12px,env(safe-area-inset-left,0px));gap:4px;font-size:11px}
+body.touch,body.touch .tc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.side{flex-direction:column;gap:6px;width:64px;padding:8px 4px;flex:none}
+#left{margin-left:env(safe-area-inset-left,0px)}
+#right{margin-right:env(safe-area-inset-right,0px)}
+.side button{flex:1;padding:2px;touch-action:none}
+.sl{position:relative;background:#0b1830;border:1px solid #C9A84C;touch-action:none}
+.sl i{position:absolute;background:#D4AF37;pointer-events:none}
+.sl span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;mix-blend-mode:difference}
+#thr{flex:1}
+#thr i{left:0;right:0;bottom:0;height:0}
+#rudbar{justify-content:center;padding:4px 80px calc(6px + env(safe-area-inset-bottom,0px))}
+#rud{width:min(100%,420px);height:40px}
+#rud i{top:0;bottom:0;width:44px;left:calc(50% - 22px)}
+</style>
+<script>
+"use strict";
+(() => {
+  const el = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstChild; };
+  const main = document.querySelector('main'), row = el('<div id="row"></div>');
+  const left = el('<div id="left" class="side tc"><div id="thr" class="sl"><i></i><span>THR</span></div></div>');
+  const right = el('<div id="right" class="side tc"><button id="bTilt">Tilt: off</button><button id="bCen">Center</button><button id="bFlap">Flaps</button><button id="bBrk">Brake</button><button id="bRst">Reset</button></div>');
+  const bar = el('<div id="rudbar" class="tc"><div id="rud" class="sl"><i></i><span>RUDDER</span></div></div>');
+  main.before(row); row.append(left, main, right); row.after(bar);
+  const $ = id => document.getElementById(id);
+  const press = code => dispatchEvent(new KeyboardEvent('keydown', { code, key: '' }));
+
+  /* each slider tracks its own finger, so both thumbs work at once */
+  function slider(node, move, end) {
+    let id = null;
+    node.addEventListener('pointerdown', e => { id = e.pointerId; node.setPointerCapture(id); move(e, node.getBoundingClientRect()); });
+    node.addEventListener('pointermove', e => { if (e.pointerId === id) move(e, node.getBoundingClientRect()); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      node.addEventListener(t, e => { if (e.pointerId === id) { id = null; end?.(); } });
+  }
+  let rud = null;
+  const knob = $('rud').firstChild;
+  slider($('thr'), (e, r) => S.throttle = clamp((r.bottom - e.clientY) / r.height, 0, 1));
+  slider($('rud'), (e, r) => { rud = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1); knob.style.left = `calc(${50 + rud * 45}% - 22px)`; },
+    () => { rud = null; knob.style.left = 'calc(50% - 22px)'; });
+
+  /* tilt: gravity direction in screen coordinates, so it works in either landscape */
+  let on = false, zero = null, now = null, tx = 0, ty = 0;
+  const axis = (deg, full) => Math.abs(deg) < 2 ? 0 : clamp((deg - Math.sign(deg) * 2) / (full - 2), -1, 1);
+  function tilted(e) {
+    if (e.beta == null) return;
+    const b = e.beta * D2R, g = e.gamma * D2R;
+    const x = Math.cos(b) * Math.sin(g), y = -Math.sin(b), z = -Math.cos(b) * Math.cos(g);
+    const a = ((window.orientation ?? screen.orientation?.angle ?? 0) + 360) % 360;
+    const [sx, sy] = a === 90 ? [-y, x] : a === 270 ? [y, -x] : a === 180 ? [-x, -y] : [x, y];
+    now = { roll: Math.asin(clamp(sx, -1, 1)) / D2R, pitch: Math.atan2(-z, -sy) / D2R };
+    zero ||= now;
+    tx = axis(now.roll - zero.roll, 28);
+    ty = axis(now.pitch - zero.pitch, 22);
+  }
+  $('bTilt').onclick = async () => {
+    initAudio();
+    if (on) { on = false; removeEventListener('deviceorientation', tilted); }
+    else {
+      try {
+        const D = window.DeviceOrientationEvent;
+        if (!D) return say('NO TILT SENSOR');
+        if (D.requestPermission && await D.requestPermission() !== 'granted') return say('TILT PERMISSION DENIED');
+      } catch (err) { return say('TILT NEEDS HTTPS'); }
+      on = true; zero = null; tx = ty = 0; addEventListener('deviceorientation', tilted);
+      say('TILT ON');
+    }
+    $('bTilt').textContent = 'Tilt: ' + (on ? 'on' : 'off');
+    $('bTilt').setAttribute('aria-pressed', on);
+  };
+  $('bCen').onclick = () => { zero = now; tx = ty = 0; say('CENTERED'); };
+  addEventListener('orientationchange', () => zero = null);
+  $('bFlap').onclick = () => press('KeyF');
+  $('bRst').onclick = () => press('KeyR');
+  slider($('bBrk'), () => keys.add('KeyB'), () => keys.delete('KeyB'));
+
+  const touchStep = step;
+  step = function (dt) {
+    if (on) { S.ail = tx; S.elev = X.inv ? -ty : ty; }
+    if (rud !== null) S.rud = rud;
+    touchStep(dt);
+  };
+  const fillBar = $('thr').firstChild;
+  (function sync() { fillBar.style.height = S.throttle * 100 + '%'; requestAnimationFrame(sync); })();
+
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  addEventListener('resize', resize);
+  resize();
+})();
+</script>
 </body>
 </html>
