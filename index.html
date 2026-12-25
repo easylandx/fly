@@ -1489,5 +1489,48 @@ body.touch main{overflow:hidden;min-width:0;margin:0 env(safe-area-inset-right,0
   refit();
 })();
 </script>
+<style>
+#help{display:none;position:fixed;inset:0;z-index:9;background:#0b1830;color:#f3e7c4;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));font-size:13px;line-height:1.5}
+#help.open{display:block}
+#help h2{color:#F0C040;font-size:13px;margin:10px 0 2px}
+#help button{float:right;padding:6px 14px}
+#bHelp,body.touch #btnMute{min-width:30px;padding:2px 6px}
+body:not(.touch) #bHelp{display:none}
+</style>
+<div id="help" role="dialog" aria-label="Help">
+<button id="bClose">Close ✕</button>
+<h2>TOP BAR</h2>
+<p><b>Tilt</b>: steer by moving the phone. Tap Allow when iOS asks.<br><b>Center</b>: make the way you hold the phone now the neutral position.<br><b>Color</b>: amber, green or white.<br><b>🔊</b>: sound on or off.</p>
+<h2>TILT</h2>
+<p>Turn left or right to bank. Tip the top <b>away from you to climb</b>, toward you to descend.</p>
+<h2>SWIPE THE OUTSIDE VIEW</h2>
+<p>Left side, up or down: throttle.<br>Elsewhere, left or right: rudder (recenters when released).</p>
+<h2>COCKPIT</h2>
+<p>Drag the elevator, aileron, rudder, trim and throttle controls. Two fingers work at once.<br>Tap FLAPS or GEAR. Hold BRK to brake. Tap R-RESET (top right) to restart.</p>
+<h2>TAKEOFF</h2>
+<p>Full throttle, keep straight with rudder, climb gently at about 60 knots.</p>
+<h2>TIPS</h2>
+<p>Play sideways with rotation locked. For full screen: Safari, Share, Add to Home Screen. No sound? Check silent mode.</p>
+</div>
+<script>
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id), mute = $('btnMute'), help = $('help');
+  mute.insertAdjacentHTML('afterend', '<button id="bHelp" aria-label="Help">?</button>');
+  let wasPaused = false;
+  const show = on => {
+    if (on === help.classList.contains('open')) return;
+    if (on) { wasPaused = paused; paused = true; } else paused = wasPaused;
+    help.classList.toggle('open', on);
+  };
+  $('bHelp').onclick = () => show(true);
+  $('bClose').onclick = () => show(false);
+  if (document.body.classList.contains('touch')) {
+    const icon = () => { mute.textContent = muted ? '🔇' : '🔊'; };
+    mute.setAttribute('aria-label', 'Sound');
+    mute.addEventListener('click', icon); icon();
+  }
+})();
+</script>
 </body>
 </html>
